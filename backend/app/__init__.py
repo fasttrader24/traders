@@ -1,0 +1,1 @@
+# ScalpSignal backend application package.

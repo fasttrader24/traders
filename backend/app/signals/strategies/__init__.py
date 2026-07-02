@@ -1,0 +1,1 @@
+# Signal strategies package.

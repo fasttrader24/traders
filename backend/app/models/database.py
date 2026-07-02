@@ -1,0 +1,41 @@
+"""Async SQLAlchemy database session.
+
+Provides the async engine, session factory, and declarative Base used by all
+ORM models. The engine is created lazily from settings.database_url.
+"""
+
+from __future__ import annotations
+
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.orm import DeclarativeBase
+
+from app.config import settings
+
+engine = create_async_engine(
+    settings.database_url,
+    echo=settings.debug,
+    pool_size=10,
+    max_overflow=20,
+    pool_pre_ping=True,
+)
+
+async_session = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
+
+
+class Base(DeclarativeBase):
+    pass
+
+
+async def get_db() -> AsyncSession:
+    """FastAPI dependency that yields an async DB session."""
+    async with async_session() as session:
+        yield session
+
+
+async def init_db() -> None:
+    """Create all tables (dev convenience; use Alembic in prod)."""
+    # import all models so they register on Base.metadata
+    from app.models import user, billing  # noqa: F401
+
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
